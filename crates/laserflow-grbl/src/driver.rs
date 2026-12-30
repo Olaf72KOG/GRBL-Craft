@@ -105,6 +105,7 @@ impl GrblDriver {
             let mut last_poll = Instant::now();
             let init_time = Instant::now();
             let mut init_queried = false;
+            let mut seen_initial_greeting = false;
 
             loop {
                 // 1. Handle incoming commands from UI/app.
@@ -238,10 +239,15 @@ impl GrblDriver {
                                         let _ = event_tx.send(DriverEvent::ConsoleLine(tag));
                                     }
                                     GrblLine::Greeting(g) => {
-                                        stream_queue.clear();
-                                        waiting_ack = false;
-                                        streaming.store(false, Ordering::SeqCst);
-                                        _awake_guard = None;
+                                        if seen_initial_greeting {
+                                            // Subsequent greeting means unexpected controller reboot.
+                                            stream_queue.clear();
+                                            waiting_ack = false;
+                                            streaming.store(false, Ordering::SeqCst);
+                                            _awake_guard = None;
+                                        } else {
+                                            seen_initial_greeting = true;
+                                        }
                                         if controller_name == "GRBL" {
                                             controller_name = detect_controller_name(&g);
                                         }
