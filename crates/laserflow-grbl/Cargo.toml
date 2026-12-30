@@ -1,0 +1,8 @@
+[package]
+name = "laserflow-grbl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+laserflow-driver-api = { path = "../laserflow-driver-api" }
