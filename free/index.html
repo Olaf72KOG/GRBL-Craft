@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LaserFlow — Раскрой DXF и управление лазерным станком (MKS-DLC32)</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-container">
+<header class="toolbar-double">
+<div class="toolbar-row">
+<div class="toolbar-brand">
+<span class="brand-badge">LF</span>
+<span class="brand-title">LaserFlow</span>
+</div>
+<div class="toolbar-separator"></div>
+<div class="toolbar-group">
+<button id="btn-new" class="tool-btn" title="Очистить заготовку">📄 Новый</button>
+<button id="btn-import-dxf" class="tool-btn tool-btn-accent" title="Добавить один или несколько файлов .dxf">➕ Добавить .dxf</button>
+<button id="btn-open" class="tool-btn" title="Открыть сохранённый проект (.json)">📂 Открыть</button>
+<div class="split-btn-wrap">
+<button id="btn-save" class="tool-btn split-btn-main" title="Сохранить проект (.json)">💾 Сохранить</button>
+<button id="btn-save-menu" class="tool-btn split-btn-arrow" title="Варианты сохранения">▾</button>
+<div id="save-dropdown" class="toolbar-dropdown">
+<button id="menu-save" class="dropdown-item" type="button">💾 Сохранить</button>
+<button id="menu-save-as" class="dropdown-item" type="button">📝 Сохранить как…</button>
+</div>
+</div>
+<button id="btn-undo" class="tool-btn" title="Отменить последнее действие (Ctrl+Z)" disabled>↩ Отменить</button>
+</div>
+<div class="toolbar-separator"></div>
+<div class="toolbar-group">
+<label for="stock-select" class="toolbar-label">Заготовка:</label>
+<select id="stock-select" class="toolbar-select" title="Размер листа заготовки">
+<option value="300x200">300 × 200 мм</option>
+<option value="380x380" selected>380 × 380 мм</option>
+<option value="297x210">A4 (297 × 210 мм)</option>
+<option value="custom">Свой размер…</option>
+</select>
+<div id="custom-stock-inputs" class="custom-stock-inputs" style="display: none;">
+<input id="stock-width-input" type="number" class="toolbar-num-input" value="380" min="20" max="3000" title="Ширина заготовки X (мм)">
+<span class="toolbar-label">×</span>
+<input id="stock-height-input" type="number" class="toolbar-num-input" value="380" min="20" max="3000" title="Высота заготовки Y (мм)">
+</div>
+<label for="margin-select" class="toolbar-label" title="Безопасный отступ от краёв заготовки (X и Y)">Отступ:</label>
+<select id="margin-select" class="toolbar-select" title="Отступ от краёв заготовки по осям X и Y">
+<option value="0x0">0 × 0 мм</option>
+<option value="3x3" selected>3 × 3 мм</option>
+<option value="5x5">5 × 5 мм</option>
+<option value="10x10">10 × 10 мм</option>
+<option value="custom">Свой (X × Y)…</option>
+</select>
+<div id="custom-margin-inputs" class="custom-stock-inputs" style="display: none;">
+<input id="margin-x-input" type="number" class="toolbar-num-input toolbar-num-sm" value="3" min="0" max="200" step="0.5" title="Отступ по оси X (мм)">
+<span class="toolbar-label">×</span>
+<input id="margin-y-input" type="number" class="toolbar-num-input toolbar-num-sm" value="3" min="0" max="200" step="0.5" title="Отступ по оси Y (мм)">
+</div>
+</div>
+<div class="toolbar-spacer"></div>
+<div class="toolbar-group">
+<button id="btn-zoom-reset" class="tool-btn" title="Вписать заготовку в экран">🎯 Вписать</button>
+<button id="btn-delete" class="tool-btn" title="Удалить выделенное (Del)">❌ Удалить</button>
+</div>
+</div>
+<div class="toolbar-row toolbar-row-machine">
+<div class="toolbar-group serial-group">
+<span id="serial-status-pill" class="status-pill disconnected" title="Состояние подключения к MKS-DLC32">
+<span class="status-dot"></span>
+<span id="serial-status-text">MKS-DLC32: Отключён</span>
+</span>
+<button id="btn-serial-connect" class="tool-btn" title="Подключить станок по USB (115200 бод)">🔌 Подключить USB</button>
+<button id="btn-grbl-settings" class="tool-btn" title="Параметры прошивки GRBL ($$)">⚙️ Параметры $$</button>
+<div class="toolbar-separator"></div>
+<label for="laser-mode-select" class="toolbar-label" title="Режим включения лазера в G-code: M3 (постоянный) или M4 (динамический)">Лазер:</label>
+<select id="laser-mode-select" class="toolbar-select" title="Режим лазера: M3 — постоянная мощность, M4 — динамическая от скорости">
+<option value="M3" selected>M3 (Постоянный)</option>
+<option value="M4">M4 (Динамический)</option>
+</select>
+</div>
+<div class="toolbar-spacer"></div>
+<div class="toolbar-group">
+<button id="btn-frame" class="tool-btn tool-btn-frame" title="Объехать габаритную рамку раскладки">🔲 Рамка</button>
+<button id="btn-preview-path" class="tool-btn" title="Показать порядок прохода лазера по слоям">👁 Просмотр реза</button>
+<button id="btn-cut-start" class="tool-btn tool-btn-start" title="Запустить резку на станке">▶️ Старт резки</button>
+<button id="btn-cut-pause" class="tool-btn" title="Пауза / Продолжить (! / ~)" disabled>⏸ Пауза</button>
+<button id="btn-estop" class="tool-btn tool-btn-danger" title="Аварийный стоп и сброс (Ctrl+X)">🛑 СТОП</button>
+</div>
+</div>
+</header>
+<main class="workspace">
+<aside id="panel-left" class="panel panel-left">
+<div class="panel-header">
+<span class="panel-title-text">Пульт и детали</span>
+<button id="toggle-left" class="panel-pin-btn" title="Свернуть панель">«</button>
+</div>
+<div class="panel-vertical-tab" id="tab-left" title="Развернуть панель">
+<span>Пульт и детали</span>
+</div>
+<div id="left-panel-body" class="left-panel-body">
+<div class="card-section">
+<div class="section-header">
+<span class="step-badge">01</span>
+<span class="section-title">Позиция и ноль (G92)</span>
+</div>
+<div class="coords-readout">
+<div class="coord-box">
+<span class="coord-label">X (мм)</span>
+<span id="dro-x" class="coord-val">0.00</span>
+</div>
+<div class="coord-box">
+<span class="coord-label">Y (мм)</span>
+<span id="dro-y" class="coord-val">0.00</span>
+</div>
+</div>
+<button id="btn-set-zero" class="action-btn btn-zero-pulse" type="button" title="Зафиксировать текущее положение головки как (0, 0)">
+📍 Привязать ноль (G92 X0 Y0)
+</button>
+<label class="checkbox-row" title="Автоматически отправлять G92 X0 Y0 перед Рамкой и Стартом резки">
+<input id="chk-auto-zero" type="checkbox" checked>
+<span>Авто-ноль перед Рамкой / Стартом</span>
+</label>
+</div>
+<div class="card-section">
+<div class="section-header">
+<span class="step-badge">02</span>
+<span class="section-title">Ручной пульт (Jog)</span>
+</div>
+<div class="jog-grid">
+<div></div>
+<button id="jog-y-plus" class="jog-btn" type="button" title="Сдвиг Y+">▲ Y+</button>
+<div></div>
+<button id="jog-x-minus" class="jog-btn" type="button" title="Сдвиг X-">◀ X-</button>
+<button id="btn-aim-laser" class="jog-btn jog-aim" type="button" title="Включить/выключить безопасный луч прицела">🎯 Луч</button>
+<button id="jog-x-plus" class="jog-btn" type="button" title="Сдвиг X+">X+ ▶</button>
+<div></div>
+<button id="jog-y-minus" class="jog-btn" type="button" title="Сдвиг Y-">▼ Y-</button>
+<div></div>
+</div>
+<div class="form-row-2">
+<div class="field-group">
+<label for="jog-step">ШАГ (ММ)</label>
+<select id="jog-step" class="dark-select">
+<option value="0.1">0.1 мм</option>
+<option value="1">1 мм</option>
+<option value="10" selected>10 мм</option>
+<option value="50">50 мм</option>
+</select>
+</div>
+<div class="field-group">
+<label for="jog-feed">СКОРОСТЬ (ММ/М)</label>
+<input id="jog-feed" type="number" class="dark-input" value="1500" min="100" max="6000" step="100">
+</div>
+</div>
+<div class="form-row-2">
+<div class="field-group">
+<label for="start-delay">ТАЙМЕР СТАРТА</label>
+<select id="start-delay" class="dark-select">
+<option value="0">0 сек (сразу)</option>
+<option value="3" selected>3 сек + звук</option>
+<option value="5">5 сек + звук</option>
+<option value="8">8 сек + звук</option>
+</select>
+</div>
+<div class="field-group">
+<label for="aim-power">ЛУЧ ПРИЦЕЛА (S)</label>
+<input id="aim-power" type="number" class="dark-input" value="3" min="1" max="50" step="1" title="Мощность S для прицела и рамки">
+</div>
+</div>
+</div>
+<div class="card-section parts-list-section">
+<div class="section-header">
+<span class="step-badge">03</span>
+<span class="section-title">Детали на заготовке</span>
+<span id="parts-count-badge" class="count-badge">0</span>
+</div>
+<div id="parts-list-container" class="parts-list-container">
+<div class="empty-hint">Нажмите «➕ Добавить .dxf», чтобы загрузить детали на заготовку</div>
+</div>
+</div>
+</div>
+</aside>
+<section class="center-area">
+<div id="editor-tabs" class="editor-tabs">
+<div class="editor-tab active">
+<span class="tab-dot"></span>
+<span id="project-name">raskroy_01.json</span>
+</div>
+<div class="tabs-right-info">
+<span id="layout-bounds-info">Раскладка: 0 × 0 мм | Рез: 0 мм (~0 мин)</span>
+</div>
+</div>
+<div id="canvas-wrapper" class="canvas-wrapper">
+<svg id="editor-svg" class="editor-svg"></svg>
+</div>
+<div id="layer-palette-bar" class="layer-palette-bar">
+<span class="palette-label">Назначить слой:</span>
+<div id="layer-swatches" class="layer-swatches">
+<button type="button" class="layer-swatch active" data-layer-id="layer_1" style="--swatch-color: #38bdf8;" title="Слой 01 — Внутренние вырезы">01 Вырез внутр.</button>
+<button type="button" class="layer-swatch" data-layer-id="layer_2" style="--swatch-color: #ef4444;" title="Слой 02 — Внешний контур">02 Контур внешн.</button>
+<button type="button" class="layer-swatch" data-layer-id="layer_3" style="--swatch-color: #f59e0b;" title="Слой 03 — Гравировка / Разметка">03 Гравировка</button>
+</div>
+<button id="btn-add-layer-quick" type="button" class="mini-btn" title="Создать новый слой резки/гравировки">➕ Слой</button>
+</div>
+<div class="status-bar">
+<span id="status-coords">X: 0.0 мм, Y: 0.0 мм</span>
+<span class="status-sep">|</span>
+<span id="status-zoom">Масштаб: 100%</span>
+<span class="status-sep">|</span>
+<span id="status-machine">Поле станка: 380 × 380 мм</span>
+<span class="status-sep">|</span>
+<span id="status-stock">Заготовка: 380 × 380 мм (отступ 3 × 3 мм)</span>
+<span class="status-sep">|</span>
+<span id="status-hint">Загрузите .dxf файлы или настройте размер заготовки</span>
+</div>
+<div id="bottom-panel" class="bottom-panel collapsed">
+<div class="bottom-tabs">
+<button class="bottom-tab active" data-tab="console">💻 Консоль GRBL</button>
+<button class="bottom-tab" data-tab="gcode">📐 G-code (.nc)</button>
+<button class="bottom-tab" data-tab="log">📋 Журнал</button>
+<div class="bottom-tabs-spacer"></div>
+<button id="btn-build-gcode" class="mini-btn" title="Сгенерировать G-code по слоям">⚙️ Собрать G-code</button>
+<button id="btn-download-gcode" class="mini-btn" title="Сохранить G-code на диск">⬇️ Скачать .nc</button>
+<button id="btn-clear-bottom" class="mini-btn" title="Очистить текущую вкладку">🧹 Очистить</button>
+<button id="toggle-bottom" class="panel-pin-btn" title="Развернуть/свернуть нижнюю панель">▲</button>
+</div>
+<div id="bottom-content" class="bottom-content">
+<div id="tab-pane-console" class="console-pane">
+<div id="console-output" class="console-output">LaserFlow готов. Нажмите «🔌 Подключить USB» для связи с MKS-DLC32 (115200 бод).</div>
+<div class="console-input-row">
+<input id="console-cmd-input" type="text" class="console-cmd-input" placeholder="Введите команду GRBL (например: $$, $X, G0 X10 Y10) и нажмите Enter…">
+<button id="btn-console-send" class="mini-btn mini-btn-primary" type="button">Отправить</button>
+</div>
+</div>
+<textarea id="gcode-output" class="code-output" readonly spellcheck="false" style="display: none;">; Нажмите «Собрать G-code» или «Старт резки» для генерации управляющей программы по слоям...</textarea>
+<div id="log-output" class="log-output" style="display: none;">Журнал событий инициализирован.</div>
+</div>
+</div>
+</section>
+<aside id="panel-right" class="panel panel-right">
+<div class="panel-header">
+<button id="toggle-right" class="panel-pin-btn" title="Свернуть панель">»</button>
+<span class="panel-title-text">Слои и раскладка</span>
+</div>
+<div class="panel-vertical-tab" id="tab-right" title="Развернуть панель">
+<span>Слои и раскладка</span>
+</div>
+<div id="inspector-body" class="inspector-body">
+<div class="card-section">
+<div class="section-header">
+<span class="step-badge">СЛОИ</span>
+<span class="section-title">Очерёдность и режимы</span>
+<button id="btn-add-layer" type="button" class="mini-btn" style="margin-left: auto;" title="Добавить слой">➕</button>
+</div>
+<div class="layers-hint">Режутся строго сверху вниз:</div>
+<div id="layers-list-container" class="layers-list-container"></div>
+</div>
+<div id="selection-inspector-container" class="selection-inspector-container">
+<div class="empty-hint">Выделите деталь или контур на заготовке для настройки позиции, поворота, тиражирования и слоя</div>
+</div>
+</div>
+</aside>
+</main>
+</div>
+<script src="js/core/state.js"></script>
+<script src="js/drivers/grbl_driver.js"></script>
+<script src="js/ui/jog_panel.js"></script>
+<script src="js/core/geom2d.js"></script>
+<script src="js/core/dxf_importer.js"></script>
+<script src="js/core/gcode_gen.js"></script>
+<script src="js/canvas/render.js"></script>
+<script src="js/canvas/canvas.js"></script>
+<script src="js/ui/file_io.js"></script>
+<script src="js/ui/inspector.js"></script>
+<script src="js/ui/modal.js"></script>
+<script src="js/ui/ui.js"></script>
+<script src="js/core/recovery.js"></script>
+<script src="js/ui/pro_stub.js"></script>
+</body>
+</html>
