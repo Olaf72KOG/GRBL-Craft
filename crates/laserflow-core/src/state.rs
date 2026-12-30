@@ -67,7 +67,7 @@ pub struct Layer {
     pub pass_delay: f64,
     #[serde(default)]
     pub air_assist: bool,
-    #[serde(default = "default_corner_power_pct")]
+    #[serde(default = "default_corner_power_pct", alias = "cornerPowerPct")]
     pub engrave_corner_power_pct: f64,
 }
 
