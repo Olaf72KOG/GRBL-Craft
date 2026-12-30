@@ -9,9 +9,4 @@ name = "grbl-craft"
 path = "src/main.rs"
 
 [dependencies]
-laserflow-core = { path = "../laserflow-core" }
-laserflow-nesting = { path = "../laserflow-nesting" }
-laserflow-driver-api = { path = "../laserflow-driver-api" }
-laserflow-grbl = { path = "../laserflow-grbl" }
 laserflow-ui = { path = "../laserflow-ui" }
-tracing.workspace = true

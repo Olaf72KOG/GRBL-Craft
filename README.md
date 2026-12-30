@@ -14,6 +14,6 @@ Open-source кроссплатформенное приложение для п�
   * [05_ARTCRAFT_EGUI_UI.md](plan/05_ARTCRAFT_EGUI_UI.md) — кроссплатформенный UI на `eframe`/`egui` в стиле ArtCraft (`storytold/stencilcraft`), мультиязычность (i18n).
 * `Инструкция пользователя_v.2.pdf` — руководство пользователя исходной версии.
 
-## Сборка (после реализации фаз)
+## Сборка и релизы
 
-Готовые сборки под Windows (`.exe`) автоматически собираются в разделе **Actions → Artifacts** при каждом коммите и Pull Request.
+Запустите нативное приложение командой `cargo run -p laserflow-app`. GitHub Actions проверяет сборку и тесты на Windows, Linux и macOS. Теги вида `v*` собирают релизные архивы для Windows и Linux x64, а также macOS x64 и Apple Silicon; опубликованные файлы доступны на странице **Releases**.
