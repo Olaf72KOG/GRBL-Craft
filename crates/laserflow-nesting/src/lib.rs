@@ -1,5 +1,10 @@
-//! 2D irregular nesting engine (jagua-rs + sparrow) — Phase 3.
+//! 2D irregular nesting engine built on `jagua-rs`.
 
-pub fn crate_ready() -> bool {
-    true
-}
+pub mod adapter;
+pub mod solver;
+
+pub use adapter::{extract_part_outer_polygon, offset_polygon_outward, part_to_ext_item};
+pub use solver::{
+    run_nesting, start_nesting_async, NestingConfig, NestingError, NestingHandle, NestingPlacement,
+    NestingProgress, NestingResult, RotationPolicy,
+};

@@ -6,3 +6,5 @@ license.workspace = true
 
 [dependencies]
 laserflow-core = { path = "../laserflow-core" }
+jagua-rs = "2.0.0"
+thiserror.workspace = true
