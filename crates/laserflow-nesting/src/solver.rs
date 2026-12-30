@@ -187,7 +187,7 @@ pub fn run_nesting(
             continue;
         }
 
-        let ext_item = part_to_ext_item(idx, part, padding, config.rotation_policy);
+        let ext_item = part_to_ext_item(idx as u64, part, padding, config.rotation_policy);
         let item = importer
             .import_item(&ext_item, idx)
             .map_err(|e| NestingError::Import(e.to_string()))?;

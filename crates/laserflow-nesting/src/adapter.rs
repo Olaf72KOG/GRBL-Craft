@@ -119,7 +119,7 @@ fn normalize_or_zero(dx: f64, dy: f64) -> Vec2 {
 
 /// Convert a `Part` into a `jagua_rs` `ExtItem` with spacing/kerf padding and rotation policy.
 pub fn part_to_ext_item(
-    item_id: usize,
+    item_id: u64,
     part: &Part,
     padding_mm: f64,
     rotation_policy: RotationPolicy,
